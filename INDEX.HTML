@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QR code generator</title>
+<meta name="description" content="Free QR code generator. Turn any link or text into a QR code and save it as a PNG.">
+<meta name="claude:search" content="A QR code generator. Type a link or any text, pick colours and error correction, and save the code as a PNG image. Also called a QR maker.">
+<style>
+:root{box-sizing:border-box;--bg:#e6f2ee;--card:#fff;--ink:#0f2e27;--line:#b3d1c8;--accent:#0b7a5f;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1c18;--card:#122b25;--ink:#e9f7f2;--line:#2f544a;--accent:#4fd1ab;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0b1c18;--card:#122b25;--ink:#e9f7f2;--line:#2f544a;--accent:#4fd1ab;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:32px 16px;display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+h1{grid-column:1/-1;margin:0;font-size:2rem}
+label{display:block;margin-bottom:16px;font-weight:600}
+textarea,select,input,button{font:inherit;color:inherit}
+textarea,select,input:not([type=color]){width:100%;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+input[type=color]{display:block;width:100%;height:44px;margin-top:6px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.out{background:var(--card);padding:20px;border-radius:12px;text-align:center}
+canvas{width:100%;max-width:320px;height:auto;image-rendering:pixelated}
+button{width:100%;padding:12px;margin-top:12px;border:2px solid var(--accent);border-radius:6px;background:none;font-weight:600;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+body{min-height:100vh;background:radial-gradient(circle,var(--line) 1.5px,transparent 2px) 0 0/22px 22px,var(--bg)}
+main{padding-top:48px}
+h1{font-size:clamp(2rem,7vw,3rem);line-height:1.1;letter-spacing:-.02em;text-align:center}
+main>div{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:22px;box-shadow:8px 8px 0 var(--accent)}
+textarea,select{background:var(--bg);border-width:2px;transition:border-color .2s}
+textarea{resize:vertical}
+textarea:focus,select:focus{border-color:var(--accent)}
+input[type=color]{padding:3px;border:2px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+canvas{border:2px dashed var(--line);border-radius:8px;padding:8px}
+button{background:var(--accent);color:var(--card);transition:transform .15s}
+button:not(:disabled):hover{transform:translateY(-2px)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+main{max-width:920px}
+header,footer{grid-column:1/-1;text-align:center}
+header p{margin:8px 0 0}
+footer{font-size:.9rem}
+.out{align-self:start;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}
+@media(max-width:640px){.out{position:static}.row{gap:8px}main{padding-top:24px}}
+.tabs{display:flex;gap:6px;margin-bottom:18px;padding:5px;background:var(--bg);border-radius:10px}
+.tabs button{flex:1;margin:0;padding:8px 4px;border:0;background:none;color:var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--accent);color:var(--card)}
+[hidden]{display:none!important}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);gap:18px;padding-left:12px;padding-right:12px}main>div{padding:16px;box-shadow:4px 4px 0 var(--accent)}textarea,select,input:not([type=color]),button{font-size:16px;min-height:44px}}
+body{background:linear-gradient(160deg,var(--bg),var(--line)) fixed}
+main{max-width:520px;min-height:100vh;grid-template-columns:minmax(0,1fr);align-content:center}
+.out{position:static}
+</style>
+</head>
+<body>
+<main>
+<header><h1>QR code generator</h1><p>Turn any link or text into a QR code, then save it as an image.</p></header>
+<div>
+<div class="tabs" role="group" aria-label="QR type"><button type="button" data-t="text" aria-pressed="true">Link or text</button><button type="button" data-t="upi" aria-pressed="false">UPI</button><button type="button" data-t="wifi" aria-pressed="false">WiFi</button><button type="button" data-t="tel" aria-pressed="false">Phone</button></div>
+<label hidden>QR type<select id="type"><option value="text">Link or text</option><option value="upi">UPI payment</option><option value="wifi">WiFi</option><option value="tel">Phone</option></select></label>
+<div id="f-tel" hidden><label>Phone number<input id="tel" type="tel" placeholder="+91 98765 43210"></label></div>
+<div id="f-text"><label>Link or text<textarea id="text" rows="4" placeholder="https://example.com"></textarea></label></div>
+<div id="f-upi" hidden><label>UPI ID<input id="pa" placeholder="name@bank" autocapitalize="off"></label><label>Payee name<input id="pn"></label><label>Amount in ₹ (optional)<input id="am" type="number" min="1" step="0.01"></label></div>
+<div id="f-wifi" hidden><label>WiFi name<input id="ssid" autocapitalize="off"></label><label>Password (leave empty for an open network)<input id="pw" autocapitalize="off"></label></div>
+<label>Error correction<select id="level"><option value="L">Low (7%)</option><option value="M" selected>Medium (15%)</option><option value="Q">High (25%)</option><option value="H">Highest (30%)</option></select></label>
+<div class="row"><label>Code colour<input type="color" id="fg" value="#000000"></label><label>Background<input type="color" id="bg" value="#ffffff"></label></div>
+<p>Keep the code darker than the background so phones can scan it.</p>
+</div>
+<div class="out">
+<canvas id="c" width="320" height="320" role="img" aria-label="Generated QR code"></canvas>
+<p id="msg" aria-live="polite"></p>
+<button id="save" disabled>Save as PNG</button>
+</div>
+<footer>Scan your code with a phone before you print or share it. For UPI, check that the payee name and ID are correct.<br><strong>Made by Anand</strong></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),x=c.getContext('2d');
+let downloads=null,ready=false;
+function payload(){
+  const v=i=>$(i).value.trim(),type=$('type').value;
+  ['text','upi','wifi','tel'].forEach(k=>$('f-'+k).hidden=k!==type);
+  if(type==='upi'){
+    if(!/^[\w.\-]+@[\w.\-]+$/.test(v('pa'))||!v('pn'))return '';
+    const am=Number(v('am'));
+    return 'upi://pay?pa='+v('pa')+'&pn='+encodeURIComponent(v('pn'))+(am>0?'&am='+am.toFixed(2):'')+'&cu=INR';
+  }
+  if(type==='wifi'){
+    const e=s=>s.replace(/([\\;,:"])/g,'\\$1'),p=$('pw').value;
+    return $('ssid').value?'WIFI:T:'+(p?'WPA':'nopass')+';S:'+e($('ssid').value)+';'+(p?'P:'+e(p)+';':'')+';':'';
+  }
+  if(type==='tel'){
+    const n=v('tel').replace(/[\s()\-]/g,'');
+    return /^\+?\d{3,15}$/.test(n)?'tel:'+n:'';
+  }
+  return $('text').value;
+}
+function draw(){
+  const t=payload();
+  ready=false;x.clearRect(0,0,c.width,c.height);$('msg').textContent='';
+  if(!t){$('msg').textContent='Fill in the details to make your code.'}
+  else try{
+    qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
+    const q=qrcode(0,$('level').value);q.addData(t);q.make();
+    const n=q.getModuleCount(),s=10,m=4;
+    c.width=c.height=(n+m*2)*s;
+    x.fillStyle=$('bg').value;x.fillRect(0,0,c.width,c.height);
+    x.fillStyle=$('fg').value;
+    for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*s,(r+m)*s,s,s);
+    ready=true;
+  }catch(e){$('msg').textContent=typeof qrcode==='undefined'?'The QR library didn’t load. Reload the page.':'That’s too long for one code. Shorten the text or lower error correction.'}
+  $('save').disabled=!(ready&&downloads);
+}
+['type','text','pa','pn','am','ssid','pw','tel','level','fg','bg'].forEach(i=>$(i).addEventListener('input',draw));
+$('save').onclick=()=>c.toBlob(async b=>{
+  try{await downloads.save({filename:'qr-code.png',data:b})}
+  catch(e){$('msg').textContent='The file wasn’t saved. Try again.'}
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  $('type').value=b.dataset.t;
+  document.querySelectorAll('.tabs button').forEach(o=>o.setAttribute('aria-pressed',o===b));
+  draw();
+});
+draw();
+(async()=>{
+  downloads=window.claude?await window.claude.use('downloads'):{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}};
+  if(!downloads)$('save').hidden=true;
+  draw();
+})();
+</script>
+</body>
+</html>
